@@ -1755,8 +1755,8 @@ void mark_function(Chunk *pc)
 
          if (prev->TestFlags(PCF_IN_PREPROC))
          {
-            prev = prev->GetPrevNcNnlNpp();
-            continue;
+            // a return type cannot precede the name across preprocessor text
+            break;
          }
 
          // Some code slips an attribute between the type and function
@@ -2026,11 +2026,15 @@ void mark_function(Chunk *pc)
             prev = Chunk::GetHead();
          }
 
-         for (tmp = prev; tmp->IsNotNullChunk() && tmp != pc; tmp = tmp->GetNextNcNnlNpp())
+         // NcNnl so the sweep still ends at a pc inside a macro body; macro chunks are not retyped
+         for (tmp = prev; tmp->IsNotNullChunk() && tmp != pc; tmp = tmp->GetNextNcNnl())
          {
-            LOG_FMT(LFCN, "%s(%d): text is '%s', type is %s\n",
-                    __func__, __LINE__, tmp->GetLogText(), get_token_name(tmp->GetType()));
-            make_type(tmp);
+            if (!tmp->TestFlags(PCF_IN_PREPROC))
+            {
+               LOG_FMT(LFCN, "%s(%d): text is '%s', type is %s\n",
+                       __func__, __LINE__, tmp->GetLogText(), get_token_name(tmp->GetType()));
+               make_type(tmp);
+            }
          }
       }
    }
